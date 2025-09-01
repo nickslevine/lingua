@@ -196,5 +196,9 @@ def build_tokenizer(name: str, path: Optional[str] = None) -> Tokenizer:
         return SentencePieceTokenizer(path)
     elif name == "tiktoken":
         return TikTokenTokenizer(path)
+    elif name == "fw":
+        # Lazy import to avoid circular dependencies during module load
+        from .custom_tokenizer import CustomTikTokenTokenizer
+        return CustomTikTokenTokenizer(path)
     else:
         raise NotImplementedError(f"{name} tokenizer type is not implemented")

@@ -1,6 +1,6 @@
 # Template config, need to change dump_dir, data.root_dir and data.tokenizer.path
 
-# dump_dir: !!CHANGETHIS!!
+dump_dir: "./dump"
 name: "debug"
 steps: 1000
 probe_freq: 100
@@ -25,7 +25,7 @@ model:
     n_heads: 8
 
 data:
-    root_dir: data/shuffled
+    root_dir: /home/ubuntu/vintage-training/data/
     sources:
         dclm_baseline_1.0: 1.0
     batch_size: 32
@@ -35,6 +35,7 @@ data:
     load_async: true
     tokenizer:
         name: bytes
+        path: /home/ubuntu/vintage-training/
 
 profiling:
     run: true

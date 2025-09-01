@@ -164,15 +164,32 @@ class EvalHarnessLM(LM):
     
 
 def eval_on_val(generator, val_args: ValidationArgs, train_cfg):
+    file_pattern = "*.val.jsonl"
     srcs = {}
+    # Additional validation sources explicitly provided
     for src in val_args.sources:
         path = os.path.join(val_args.root_dir, src)
         srcs[path] = 1.0
-    for src in train_cfg.data.sources:
-        path = os.path.join(train_cfg.data.root_dir, src)
-        srcs[path] = 1.0
+    # Optionally include validation files colocated with the training sources
+    if getattr(val_args, "use_val_from_train_src", True):
+        for src in train_cfg.data.sources:
+            path = os.path.join(train_cfg.data.root_dir, src)
+            srcs[path] = 1.0
 
-    multi_state = init_choice_state("", srcs, 0, get_global_rank(), get_world_size(), "*.val.jsonl")
+    # Keep only sources that actually contain validation files to avoid modulo by zero
+    filtered_srcs = {}
+    for dataset_root in srcs:
+        if any(Path(dataset_root).glob(file_pattern)):
+            filtered_srcs[dataset_root] = srcs[dataset_root]
+
+    if len(filtered_srcs) == 0:
+        logger.warning(
+            "No validation files found (pattern: %s). Skipping validation stage.",
+            file_pattern,
+        )
+        return {}
+
+    multi_state = init_choice_state("", filtered_srcs, 0, get_global_rank(), get_world_size(), file_pattern)
     path_to_iter = setup_sources(multi_state)
 
     max_gen_len = generator.max_gen_len
